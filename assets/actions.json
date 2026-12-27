@@ -1,0 +1,228 @@
+{
+  "fps": 24,
+  "bones": 44,
+  "new": 14,
+  "original": 4,
+  "clips": [
+    {
+      "id": "Run",
+      "label": "小跑",
+      "category": "移动",
+      "frames": 18,
+      "duration": 0.75,
+      "loop": true,
+      "sample": 2,
+      "added": true,
+      "start_in_encore": 330
+    },
+    {
+      "id": "Jump",
+      "label": "原地跳",
+      "category": "移动",
+      "frames": 42,
+      "duration": 1.75,
+      "loop": false,
+      "sample": 19,
+      "added": true,
+      "start_in_encore": 384
+    },
+    {
+      "id": "Sneak",
+      "label": "蹑手蹑脚",
+      "category": "移动",
+      "frames": 48,
+      "duration": 2.0,
+      "loop": true,
+      "sample": 11,
+      "added": true,
+      "start_in_encore": 425
+    },
+    {
+      "id": "Twirl",
+      "label": "转圈",
+      "category": "移动",
+      "frames": 60,
+      "duration": 2.5,
+      "loop": false,
+      "sample": 21,
+      "added": true,
+      "start_in_encore": 473
+    },
+    {
+      "id": "Curious",
+      "label": "歪头好奇",
+      "category": "情绪",
+      "frames": 72,
+      "duration": 3.0,
+      "loop": false,
+      "sample": 25,
+      "added": true,
+      "start_in_encore": 176
+    },
+    {
+      "id": "Drowse",
+      "label": "打瞌睡",
+      "category": "情绪",
+      "frames": 96,
+      "duration": 4.0,
+      "loop": false,
+      "sample": 54,
+      "added": true,
+      "start_in_encore": 533
+    },
+    {
+      "id": "Stretch",
+      "label": "伸懒腰",
+      "category": "情绪",
+      "frames": 72,
+      "duration": 3.0,
+      "loop": false,
+      "sample": 34,
+      "added": true,
+      "start_in_encore": 622
+    },
+    {
+      "id": "Cheer",
+      "label": "欢呼",
+      "category": "情绪",
+      "frames": 63,
+      "duration": 2.625,
+      "loop": false,
+      "sample": 27,
+      "added": true,
+      "start_in_encore": 689
+    },
+    {
+      "id": "Dance",
+      "label": "摇摆舞",
+      "category": "情绪",
+      "frames": 64,
+      "duration": 2.666667,
+      "loop": true,
+      "sample": 11,
+      "added": true,
+      "start_in_encore": 749
+    },
+    {
+      "id": "Adjust",
+      "label": "扶眼镜",
+      "category": "互动",
+      "frames": 66,
+      "duration": 2.75,
+      "loop": false,
+      "sample": 31,
+      "added": true,
+      "start_in_encore": 0
+    },
+    {
+      "id": "HighFive",
+      "label": "击掌",
+      "category": "互动",
+      "frames": 54,
+      "duration": 2.25,
+      "loop": false,
+      "sample": 25,
+      "added": true,
+      "start_in_encore": 62
+    },
+    {
+      "id": "Point",
+      "label": "指路",
+      "category": "互动",
+      "frames": 70,
+      "duration": 2.916667,
+      "loop": false,
+      "sample": 36,
+      "added": true,
+      "start_in_encore": 113
+    },
+    {
+      "id": "Nod",
+      "label": "点头",
+      "category": "互动",
+      "frames": 48,
+      "duration": 2.0,
+      "loop": false,
+      "sample": 15,
+      "added": true,
+      "start_in_encore": 239
+    },
+    {
+      "id": "ShakeHead",
+      "label": "摇头",
+      "category": "互动",
+      "frames": 54,
+      "duration": 2.25,
+      "loop": false,
+      "sample": 19,
+      "added": true,
+      "start_in_encore": 282
+    },
+    {
+      "id": "Idle",
+      "label": "待机",
+      "category": "日常",
+      "frames": 84,
+      "duration": 3.5,
+      "loop": true,
+      "sample": 8,
+      "added": false,
+      "start_in_encore": null
+    },
+    {
+      "id": "Wave",
+      "label": "挥手",
+      "category": "日常",
+      "frames": 84,
+      "duration": 3.5,
+      "loop": false,
+      "sample": 29,
+      "added": false,
+      "start_in_encore": null
+    },
+    {
+      "id": "Bow",
+      "label": "鞠躬",
+      "category": "日常",
+      "frames": 66,
+      "duration": 2.75,
+      "loop": false,
+      "sample": 32,
+      "added": false,
+      "start_in_encore": null
+    },
+    {
+      "id": "Walk",
+      "label": "行走",
+      "category": "移动",
+      "frames": 28,
+      "duration": 1.166667,
+      "loop": true,
+      "sample": 7,
+      "added": false,
+      "start_in_encore": null
+    },
+    {
+      "id": "Showcase",
+      "label": "初次见面",
+      "category": "连播",
+      "frames": 288,
+      "duration": 12.0,
+      "loop": true,
+      "sample": 62,
+      "added": false,
+      "start_in_encore": null
+    },
+    {
+      "id": "Encore",
+      "label": "新动作串烧",
+      "category": "连播",
+      "frames": 813,
+      "duration": 33.875,
+      "loop": true,
+      "sample": 31,
+      "added": false,
+      "start_in_encore": null
+    }
+  ]
+}

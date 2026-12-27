@@ -1,0 +1,14 @@
+{
+  "name": "milo-desktop-pet",
+  "version": "1.0.0",
+  "description": "Milo 银虎斑礼服猫 3D 桌面宠物（Electron + Three.js，离线运行）",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build": "node src/build.cjs"
+  },
+  "devDependencies": {
+    "electron": "44.11.6"
+  }
+}
