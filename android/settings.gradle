@@ -1,0 +1,20 @@
+pluginManagement {
+    repositories {
+        maven { url 'http://maven.aliyun.com/repository/google'; allowInsecureProtocol = true }
+        maven { url 'http://maven.aliyun.com/repository/public'; allowInsecureProtocol = true }
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        maven { url 'http://maven.aliyun.com/repository/google'; allowInsecureProtocol = true }
+        maven { url 'http://maven.aliyun.com/repository/public'; allowInsecureProtocol = true }
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = 'MiloFloatingPet'
+include ':app'

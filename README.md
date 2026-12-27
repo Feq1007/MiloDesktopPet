@@ -72,6 +72,16 @@ DesktopPet/
 
 如需改回原始模型，把 `main.js` 中 `get-glb` 返回的 `Milo_Moves_Lite.glb` 改为 `Milo_Moves.glb` 并重启即可。
 
+## Android 悬浮窗版
+
+`android/` 目录下是同款小猫的 **Android 悬浮窗 App**（包名 `com.feq1007.milopet`，Android 8.0+）：
+
+- 使用 `TYPE_APPLICATION_OVERLAY` + 前台服务实现全局悬浮，透明 WebView 复用桌面版的 `src/pet.js` 与 Lite 模型，点按部位互动、拖拽换位置、散步、气泡、四档体型全部保留
+- 首次打开需手动授权「悬浮窗权限」；下拉通知栏可快速开关散步、触摸穿透或关闭
+- 构建：`cd android && gradle assembleRelease`，产物在 `android/app/build/outputs/apk/release/app-release.apk`（约 18MB，已签名）
+- 重新生成移动端页面：先 `node src/build-android.cjs`，再构建 APK
+- 签名密钥库保存在本地 `android/keystore/milo-pet.jks`（未入库），升级安装需沿用同一密钥
+
 ## 素材说明
 
 3D 模型、材质贴图与动作均来自本地 `Milo_Tabby` 素材包，仅用于个人桌面宠物展示。

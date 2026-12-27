@@ -1,0 +1,66 @@
+plugins {
+    id 'com.android.application'
+}
+
+def keystoreFile = file('../keystore/milo-pet.jks')
+
+android {
+    namespace 'com.feq1007.milopet'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.feq1007.milopet'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    signingConfigs {
+        release {
+            if (keystoreFile.exists()) {
+                storeFile keystoreFile
+                storePassword 'milo2026'
+                keyAlias 'milo'
+                keyPassword 'milo2026'
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keystoreFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main {
+            // Reuse the desktop pet's original assets without duplicating model files.
+            assets.srcDirs = ['src/main/assets', '../../assets']
+        }
+    }
+
+    androidResources {
+        // Android loads the decimated Lite model only; skip the 24MB original.
+        ignoreAssetsPattern = 'Milo_Moves.glb'
+    }
+
+    packagingOptions {
+        resources {
+            excludes += ['META-INF/*.kotlin_module']
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.webkit:webkit:1.11.0'
+}
