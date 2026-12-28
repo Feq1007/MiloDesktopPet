@@ -77,7 +77,9 @@ DesktopPet/
 `android/` 目录下是同款小猫的 **Android 悬浮窗 App**（包名 `com.feq1007.milopet`，Android 8.0+）：
 
 - 使用 `TYPE_APPLICATION_OVERLAY` + 前台服务实现全局悬浮，透明 WebView 复用桌面版的 `src/pet.js` 与 Lite 模型，点按部位互动、拖拽换位置、散步、气泡、四档体型全部保留
+- 气泡作为独立悬浮窗放在猫咪右侧，箭头向左指向猫咪，不遮挡猫；右侧空间不足时自动翻到左侧
 - 首次打开需手动授权「悬浮窗权限」；下拉通知栏可快速开关散步、触摸穿透或关闭
+- 应用内捕获未处理异常并保存到「查看崩溃日志」按钮，便于定位机型兼容问题
 - 构建：`cd android && gradle assembleRelease`，产物在 `android/app/build/outputs/apk/release/app-release.apk`（约 18MB，已签名）
 - 重新生成移动端页面：先 `node src/build-android.cjs`，再构建 APK
 - 签名密钥库保存在本地 `android/keystore/milo-pet.jks`（未入库），升级安装需沿用同一密钥

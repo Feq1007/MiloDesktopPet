@@ -58,6 +58,29 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent
       }
     }
   }
+  window.__miloDispatch('set-bubbles', JSON.parse(bridge.getSettings() || '{}').bubbles !== false)
+  window.miloAPI.on('set-bubbles', function (on) {
+    bridge.setBubbles && bridge.setBubbles(!!on)
+  })
+
+  // Forward the in-page bubble to a separate native overlay placed to the
+  // right of the cat, so the text never covers the cat itself.
+  var bubbleEl = document.getElementById('bubble')
+  if (bubbleEl) {
+    var lastText = '', lastShown = false
+    bubbleEl.style.display = 'none'
+    new MutationObserver(function () {
+      var shown = bubbleEl.classList.contains('show')
+      var text = bubbleEl.textContent || ''
+      if (shown && (text !== lastText || !lastShown)) {
+        bridge.showBubble && bridge.showBubble(text)
+      } else if (!shown && lastShown) {
+        bridge.hideBubble && bridge.hideBubble()
+      }
+      lastText = text
+      lastShown = shown
+    }).observe(bubbleEl, { attributes: true, childList: true, characterData: true, subtree: true })
+  }
 
   // Translate touch gestures into the mouse events expected by pet.js, and
   // forward drag deltas to the native overlay window.

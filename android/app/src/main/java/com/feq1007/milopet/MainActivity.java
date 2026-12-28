@@ -2,6 +2,9 @@ package com.feq1007.milopet;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -144,6 +147,8 @@ public class MainActivity extends Activity {
             sync();
         }), fullWidth());
 
+        root.addView(button("查看崩溃日志", v -> showCrashLog()), fullWidth());
+
         TextView tip = new TextView(this);
         tip.setText("提示：下拉通知栏可快速开关散步、设置触摸穿透或关闭宠物。\n"
                 + "触摸穿透开启后，悬浮窗不再接收点击，请用通知栏「恢复触摸」切回。");
@@ -162,6 +167,28 @@ public class MainActivity extends Activity {
                 != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATION);
         }
+        if (!MiloApp.readCrash(this).isEmpty()) {
+            showCrashLog();
+        }
+    }
+
+    private void showCrashLog() {
+        String log = MiloApp.readCrash(this);
+        if (log.isEmpty()) {
+            Toast.makeText(this, "没有崩溃日志", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("上次崩溃日志（可复制发给我）")
+                .setMessage(log.length() > 4000 ? log.substring(0, 4000) : log)
+                .setPositiveButton("复制并关闭", (d, w) -> {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Milo crash", log));
+                    Toast.makeText(this, "已复制", Toast.LENGTH_SHORT).show();
+                    MiloApp.crashFile(this).delete();
+                })
+                .setNegativeButton("忽略", (d, w) -> MiloApp.crashFile(this).delete())
+                .show();
     }
 
     @Override
@@ -174,15 +201,23 @@ public class MainActivity extends Activity {
     }
 
     private void startPet() {
-        Intent i = new Intent(this, PetOverlayService.class).setAction(PetOverlayService.ACTION_START);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(i);
-        else startService(i);
+        try {
+            Intent i = new Intent(this, PetOverlayService.class).setAction(PetOverlayService.ACTION_START);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(i);
+            else startService(i);
+        } catch (Exception e) {
+            Toast.makeText(this, "启动失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 
     private void sync() {
         if (!PetOverlayService.running) return;
-        Intent i = new Intent(this, PetOverlayService.class).setAction(PetOverlayService.ACTION_SYNC);
-        startService(i);
+        try {
+            Intent i = new Intent(this, PetOverlayService.class).setAction(PetOverlayService.ACTION_SYNC);
+            startService(i);
+        } catch (Exception e) {
+            Toast.makeText(this, "同步失败：" + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void play(String id) {
@@ -190,9 +225,13 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "请先启动 Milo", Toast.LENGTH_SHORT).show();
             return;
         }
-        Intent i = new Intent(this, PetOverlayService.class).setAction(PetOverlayService.ACTION_PLAY)
-                .putExtra(PetOverlayService.EXTRA_ACTION, id);
-        startService(i);
+        try {
+            Intent i = new Intent(this, PetOverlayService.class).setAction(PetOverlayService.ACTION_PLAY)
+                    .putExtra(PetOverlayService.EXTRA_ACTION, id);
+            startService(i);
+        } catch (Exception e) {
+            Toast.makeText(this, "动作失败：" + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void refreshStatus() {

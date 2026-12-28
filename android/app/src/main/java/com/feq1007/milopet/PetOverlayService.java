@@ -7,6 +7,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.os.Build;
@@ -14,13 +15,18 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.util.DisplayMetrics;
+import android.util.Log;
+import android.view.ContextThemeWrapper;
 import android.view.Gravity;
+import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
 import androidx.core.app.NotificationCompat;
 import androidx.webkit.WebViewAssetLoader;
@@ -47,6 +53,10 @@ public class PetOverlayService extends Service {
     private WindowManager.LayoutParams params;
     private WebView webView;
     private boolean dragging = false;
+    private int recreateCount = 0;
+    private BubbleView bubbleView;
+    private WindowManager.LayoutParams bubbleParams;
+    private final Runnable hideBubbleTask = () -> hideBubble();
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     @Override
@@ -55,8 +65,24 @@ public class PetOverlayService extends Service {
         running = true;
         wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
         createNotificationChannel();
-        startForeground(NOTIFICATION_ID, buildNotification());
-        createOverlay();
+        try {
+            if (Build.VERSION.SDK_INT >= 34) {
+                startForeground(NOTIFICATION_ID, buildNotification(),
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            } else {
+                startForeground(NOTIFICATION_ID, buildNotification());
+            }
+        } catch (Exception e) {
+            Log.e("MiloPet", "startForeground failed", e);
+            Toast.makeText(this, "前台服务启动失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+        try {
+            createOverlay();
+        } catch (Exception e) {
+            Log.e("MiloPet", "createOverlay failed", e);
+            Toast.makeText(this, "悬浮窗创建失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+            stopSelf();
+        }
     }
 
     @Override
@@ -97,6 +123,10 @@ public class PetOverlayService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        if (bubbleView != null && wm != null) {
+            try { wm.removeView(bubbleView); } catch (Exception ignored) {}
+            bubbleView = null;
+        }
         if (webView != null && wm != null) {
             try { wm.removeView(webView); } catch (Exception ignored) {}
             webView.destroy();
@@ -164,12 +194,12 @@ public class PetOverlayService extends Service {
         params.x = pos.x;
         params.y = pos.y;
 
-        webView = new WebView(this);
+        webView = new WebView(new ContextThemeWrapper(getApplicationContext(), R.style.Theme_MiloPet));
         webView.setBackgroundColor(Color.TRANSPARENT);
-        webView.setLayerType(WebView.LAYER_TYPE_HARDWARE, null);
         WebSettings ws = webView.getSettings();
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
+        ws.setSupportMultipleWindows(false);
         ws.setAllowFileAccess(false);
         ws.setAllowContentAccess(false);
         ws.setCacheMode(WebSettings.LOAD_NO_CACHE);
@@ -184,11 +214,27 @@ public class PetOverlayService extends Service {
                                                                             WebResourceRequest request) {
                 return loader.shouldInterceptRequest(request.getUrl());
             }
+
+            @Override
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail detail) {
+                Log.w("MiloPet", "WebView renderer gone, recreating overlay");
+                ui.post(PetOverlayService.this::recreateOverlay);
+                return true;
+            }
         });
         webView.addJavascriptInterface(new PetBridge(), "AndroidPet");
         wm.addView(webView, params);
         applyTouchMode();
         webView.loadUrl("https://appassets.androidplatform.net/assets/pet-mobile.html");
+    }
+
+    private void recreateOverlay() {
+        if (webView == null || recreateCount >= 3) return;
+        recreateCount++;
+        try { wm.removeView(webView); } catch (Exception ignored) {}
+        webView.destroy();
+        webView = null;
+        try { createOverlay(); } catch (Exception e) { Log.e("MiloPet", "recreate failed", e); }
     }
 
     private static final class SharedPos {
@@ -225,6 +271,65 @@ public class PetOverlayService extends Service {
         params.x = clamp(params.x, dm.widthPixels - w);
         params.y = clamp(params.y, dm.heightPixels - h);
         wm.updateViewLayout(webView, params);
+        positionBubble();
+    }
+
+    private void showBubble(String text) {
+        if (text == null || text.isEmpty() || !PetSettings.bubbles(this)) return;
+        ui.post(() -> {
+            try {
+                if (bubbleView == null) {
+                    bubbleView = new BubbleView(this);
+                    bubbleParams = new WindowManager.LayoutParams(
+                            WindowManager.LayoutParams.WRAP_CONTENT,
+                            WindowManager.LayoutParams.WRAP_CONTENT,
+                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                                    ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                                    : WindowManager.LayoutParams.TYPE_PHONE,
+                            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                                    | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                                    | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                            PixelFormat.TRANSLUCENT);
+                    bubbleParams.gravity = Gravity.TOP | Gravity.START;
+                    bubbleView.setVisibility(View.GONE);
+                    wm.addView(bubbleView, bubbleParams);
+                }
+                bubbleView.setText(text);
+                bubbleView.setVisibility(View.VISIBLE);
+                ui.post(this::positionBubble);
+                ui.removeCallbacks(hideBubbleTask);
+                ui.postDelayed(hideBubbleTask, 2600);
+            } catch (Exception e) {
+                Log.w("MiloPet", "bubble show failed", e);
+            }
+        });
+    }
+
+    private void hideBubble() {
+        ui.removeCallbacks(hideBubbleTask);
+        ui.post(() -> {
+            if (bubbleView != null) bubbleView.setVisibility(View.GONE);
+        });
+    }
+
+    private void positionBubble() {
+        if (bubbleView == null || bubbleParams == null || params == null) return;
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        int bubbleW = bubbleView.getMeasuredWidth() > 0
+                ? bubbleView.getMeasuredWidth() : Math.round(180 * dm.density);
+        int overlap = Math.round(10 * dm.density);
+        int margin = Math.round(6 * dm.density);
+        boolean arrowLeft = true;
+        int x = params.x + params.width - overlap;
+        if (x + bubbleW > dm.widthPixels - margin) {
+            arrowLeft = false;
+            x = params.x - bubbleW + overlap;
+            if (x < margin) x = Math.max(margin, dm.widthPixels - bubbleW - margin);
+        }
+        bubbleView.setArrowLeft(arrowLeft);
+        bubbleParams.x = x;
+        bubbleParams.y = Math.max(0, params.y + Math.round(18 * dm.density));
+        try { wm.updateViewLayout(bubbleView, bubbleParams); } catch (Exception ignored) {}
     }
 
     private void applyTouchMode() {
@@ -270,6 +375,24 @@ public class PetOverlayService extends Service {
         }
 
         @JavascriptInterface
+        public void setBubbles(final boolean on) {
+            ui.post(() -> {
+                PetSettings.putBoolean(PetOverlayService.this, PetSettings.KEY_BUBBLES, on);
+                if (!on) hideBubble();
+            });
+        }
+
+        @JavascriptInterface
+        public void showBubble(final String text) {
+            showBubble(text);
+        }
+
+        @JavascriptInterface
+        public void hideBubble() {
+            hideBubble();
+        }
+
+        @JavascriptInterface
         public void dragStart() {
             ui.post(() -> dragging = true);
         }
@@ -282,6 +405,7 @@ public class PetOverlayService extends Service {
                     PetSettings.putInt(PetOverlayService.this, PetSettings.KEY_X, params.x);
                     PetSettings.putInt(PetOverlayService.this, PetSettings.KEY_Y, params.y);
                 }
+                positionBubble();
             });
         }
 
@@ -293,6 +417,7 @@ public class PetOverlayService extends Service {
                 params.x = clamp(params.x + Math.round(dxDp * dm.density), dm.widthPixels - params.width);
                 params.y = clamp(params.y + Math.round(dyDp * dm.density), dm.heightPixels - params.height);
                 wm.updateViewLayout(webView, params);
+                positionBubble();
             });
         }
 
